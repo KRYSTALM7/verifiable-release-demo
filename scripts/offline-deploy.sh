@@ -63,10 +63,10 @@ echo "  Verifying checksums signature (using local trusted root)..."
   --bundle checksums.txt.bundle \
   --certificate-identity-regexp "$IDENTITY_REGEX" \
   --certificate-oidc-issuer "$ISSUER" \
-  checksums.txt > /dev/null 2>&1 && echo "  ✓ Checksums signature verified" || { echo "  ERROR: Signature verification failed"; exit 1; }
+  checksums.txt > /dev/null 2>&1 && echo "  OK Checksums signature verified" || { echo "  ERROR: Signature verification failed"; exit 1; }
 
 echo "  Verifying package checksum..."
-grep "$ZARF_PKG" checksums.txt | sha256sum -c - && echo "  ✓ Package checksum valid" || { echo "  ERROR: Checksum mismatch"; exit 1; }
+grep "$ZARF_PKG" checksums.txt | sha256sum -c - && echo "  OK Package checksum valid" || { echo "  ERROR: Checksum mismatch"; exit 1; }
 echo ""
 
 # Step 2: Check for existing kind cluster or create one
@@ -83,15 +83,15 @@ nodes:
   - role: worker
 EOF
     kind create cluster --config kind-config.yaml
-    echo "  ✓ Kind cluster created"
+    echo "  OK Kind cluster created"
   else
-    echo "  ✓ Using existing kind cluster 'airgap-test'"
+    echo "  OK Using existing kind cluster 'airgap-test'"
   fi
   
   # Set kubectl context
   kubectl config use-context kind-airgap-test
 else
-  echo "  ⚠️  Kind not found - using current kubectl context"
+  echo "    Kind not found - using current kubectl context"
   CURRENT_CTX=$(kubectl config current-context)
   echo "  Current context: $CURRENT_CTX"
   read -p "  Continue with this cluster? (yes/no) " -r
@@ -105,7 +105,7 @@ echo ""
 # Step 3: Initialize Zarf (if not already done)
 echo "[3/4] Initializing Zarf..."
 if kubectl get namespace zarf 2>/dev/null; then
-  echo "  ✓ Zarf already initialized"
+  echo "  OK Zarf already initialized"
 else
   INIT_PKG=$(ls zarf-init-*.tar.zst 2>/dev/null | head -1)
   if [ -z "$INIT_PKG" ]; then
@@ -116,7 +116,7 @@ else
   
   echo "  Initializing with: $INIT_PKG"
   ./zarf init --components=git-server --confirm --package="$INIT_PKG"
-  echo "  ✓ Zarf initialized"
+  echo "  OK Zarf initialized"
 fi
 echo ""
 
@@ -128,7 +128,7 @@ echo "  Deploying: $ZARF_PKG"
 echo ""
 echo "  Waiting for deployment to be ready..."
 kubectl wait --for=condition=available --timeout=120s \
-  deployment/verifiable-demo -n verifiable-demo || echo "  ⚠️  Deployment not ready within timeout"
+  deployment/verifiable-demo -n verifiable-demo || echo "    Deployment not ready within timeout"
 
 echo ""
 echo "  Deployment status:"
@@ -141,7 +141,7 @@ echo "  Deployed image: $DEPLOYED_IMAGE"
 echo ""
 
 echo "==================================="
-echo "✅ Offline Deployment Complete"
+echo "OK Offline Deployment Complete"
 echo "==================================="
 echo ""
 echo "Application deployed to namespace: verifiable-demo"

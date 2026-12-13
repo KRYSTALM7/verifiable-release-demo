@@ -55,6 +55,7 @@ jobs:
         with:
           context: .
           push: true
+          provenance: false
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
@@ -114,7 +115,8 @@ jobs:
       # Create Zarf package
       - name: Create Zarf package
         run: |
-          zarf package create . --confirm --output-dir .
+          sed -i -E "s#(image: *).*#\1ghcr.io/krystalm7/verifiable-release-demo@${{ steps.push.outputs.digest }}#" k8s/deployment.yaml
+          zarf package create . --confirm --output . --set DIGEST=${{ steps.push.outputs.digest }} --set APP_VERSION=${{ github.ref_name }}
           
       # Generate checksums
       - name: Generate checksums

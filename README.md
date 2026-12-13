@@ -6,7 +6,7 @@ A proof-of-concept demonstrating software release verification including offline
 
 ## Project Status
 
-**Phase 1: TESTED** ✅
+**Phase 1: TESTED** OK
 - Go HTTP server with /healthz and /version endpoints
 - Unit tests pass
 - Multi-stage Dockerfile with distroless base (~17MB)
@@ -72,15 +72,15 @@ The workflow, verification, and deployment scripts exist but have not been teste
 ### Project Structure
 ```
 .
-├── main.go           # HTTP server implementation
-├── main_test.go      # Unit tests
-├── go.mod            # Go module definition
-├── Dockerfile        # Multi-stage container build
-├── .dockerignore     # Docker build exclusions
-├── .github/workflows/release.yml  # Release automation
-├── k8s/              # Kubernetes manifests
-├── scripts/          # Verification and deployment scripts
-└── README.md         # This file
+ main.go           # HTTP server implementation
+ main_test.go      # Unit tests
+ go.mod            # Go module definition
+ Dockerfile        # Multi-stage container build
+ .dockerignore     # Docker build exclusions
+ .github/workflows/release.yml  # Release automation
+ k8s/              # Kubernetes manifests
+ scripts/          # Verification and deployment scripts
+ README.md         # This file
 ```
 
 ---

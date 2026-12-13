@@ -3,7 +3,7 @@ metadata:
   name: verifiable-release-demo
   description: "Verifiable release demo with signed container image"
   version: "###ZARF_PKG_TMPL_APP_VERSION###"
-  url: "https://github.com/example/verifiable-release-demo"
+  url: "https://github.com/KRYSTALM7/verifiable-release-demo"
   architecture: amd64
 
 components:
@@ -14,7 +14,7 @@ components:
     # Images to include in the package - will be populated by the registry
     # The image reference will use digest, not tag
     images:
-      - "ghcr.io/###ZARF_PKG_TMPL_REPO###:###ZARF_PKG_TMPL_VERSION###"
+      - "ghcr.io/krystalm7/verifiable-release-demo@###ZARF_PKG_TMPL_DIGEST###"
     
     # Kubernetes manifests
     manifests:

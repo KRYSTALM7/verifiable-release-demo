@@ -39,7 +39,7 @@ echo "[1/6] Checking required tools..."
 command -v cosign >/dev/null 2>&1 || { echo "ERROR: cosign not found. Install from https://docs.sigstore.dev/cosign/system_config/installation/"; exit 1; }
 command -v jq >/dev/null 2>&1 || { echo "ERROR: jq not found. Install jq."; exit 1; }
 command -v crane >/dev/null 2>&1 || echo "WARN: crane not found (optional). Install from https://github.com/google/go-containerregistry"
-echo "✓ Tools available"
+echo "OK Tools available"
 echo ""
 
 # Step 2: Get image digest from tag
@@ -63,7 +63,7 @@ if [ -z "$DIGEST" ]; then
 fi
 
 IMAGE_REF="${IMAGE}@${DIGEST}"
-echo "✓ Image digest: $DIGEST"
+echo "OK Image digest: $DIGEST"
 echo "  Full reference: $IMAGE_REF"
 echo ""
 
@@ -83,7 +83,7 @@ fi
 cosign verify \
   --certificate-identity "$IDENTITY" \
   --certificate-oidc-issuer "$ISSUER" \
-  "$IMAGE_REF" | jq -r '.[0] | "✓ Signature valid\n  Signed by: " + .optional.Subject'
+  "$IMAGE_REF" | jq -r '.[0] | "OK Signature valid\n  Signed by: " + .optional.Subject'
 
 echo ""
 
@@ -97,7 +97,7 @@ if ! cosign verify-attestation \
   echo "ERROR: SLSA provenance verification failed"
   exit 1
 fi
-echo "✓ SLSA provenance verified"
+echo "OK SLSA provenance verified"
 
 # Extract and display provenance details
 PROVENANCE=$(cosign verify-attestation \
@@ -120,7 +120,7 @@ if ! cosign verify-attestation \
   echo "ERROR: SBOM verification failed"
   exit 1
 fi
-echo "✓ SBOM (SPDX JSON) attestation verified"
+echo "OK SBOM (SPDX JSON) attestation verified"
 
 # Display SBOM summary
 SBOM=$(cosign verify-attestation \
@@ -150,7 +150,7 @@ if [ -f "$ZARF_PKG" ] && [ -f "checksums.txt" ]; then
       echo "  ERROR: Checksums signature verification failed"
       exit 1
     fi
-    echo "  ✓ Checksums signature verified"
+    echo "  OK Checksums signature verified"
   fi
   
   # Verify file checksum
@@ -159,15 +159,15 @@ if [ -f "$ZARF_PKG" ] && [ -f "checksums.txt" ]; then
     echo "  ERROR: Package checksum mismatch"
     exit 1
   fi
-  echo "  ✓ Package checksum valid"
+  echo "  OK Package checksum valid"
 else
-  echo "  ⊘ Zarf package not found locally (skipping)"
+  echo "   Zarf package not found locally (skipping)"
   echo "  Download from: https://github.com/${REPO}/releases/tag/${VERSION}"
 fi
 echo ""
 
 echo "==================================="
-echo "✅ ALL VERIFICATIONS PASSED"
+echo "OK ALL VERIFICATIONS PASSED"
 echo "==================================="
 echo ""
 echo "This release is verified as:"

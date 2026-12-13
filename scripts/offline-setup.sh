@@ -43,7 +43,7 @@ gh release download "$VERSION" \
   --pattern "zarf-package-*.tar.zst" \
   --pattern "checksums.txt*" \
   --pattern "sbom-spdx.json"
-echo "✓ Release assets downloaded"
+echo "OK Release assets downloaded"
 echo ""
 
 # Step 2: Download container image (optional - Zarf package includes it)
@@ -53,19 +53,19 @@ if command -v crane >/dev/null 2>&1; then
   IMAGE_REF="${IMAGE}@${DIGEST}"
   echo "  Saving image: $IMAGE_REF"
   crane pull "$IMAGE_REF" image.tar
-  echo "✓ Image saved to image.tar"
+  echo "OK Image saved to image.tar"
 else
   echo "  Crane not found, using docker..."
   docker pull "${IMAGE}:${VERSION}"
   docker save "${IMAGE}:${VERSION}" -o image.tar
-  echo "✓ Image saved to image.tar"
+  echo "OK Image saved to image.tar"
 fi
 echo ""
 
 # Step 3: Download Sigstore trusted root
 echo "[3/5] Downloading Sigstore trusted root..."
 curl -sL https://tuf-repo-cdn.sigstore.dev/5.root.json -o trusted_root.json
-echo "✓ Trusted root downloaded"
+echo "OK Trusted root downloaded"
 echo ""
 
 # Step 4: Download verification tools (if needed)
@@ -84,7 +84,7 @@ fi
 echo "  Downloading cosign ${COSIGN_VERSION} for ${OS}/${ARCH}..."
 curl -sL "https://github.com/sigstore/cosign/releases/download/${COSIGN_VERSION}/cosign-${OS}-${ARCH}" -o cosign
 chmod +x cosign
-echo "✓ Cosign downloaded"
+echo "OK Cosign downloaded"
 
 # Download syft
 SYFT_VERSION="v1.17.0"
@@ -93,7 +93,7 @@ curl -sL "https://github.com/anchore/syft/releases/download/${SYFT_VERSION}/syft
 tar -xzf syft.tar.gz syft
 rm syft.tar.gz
 chmod +x syft
-echo "✓ Syft downloaded"
+echo "OK Syft downloaded"
 
 # Download zarf
 ZARF_VERSION="v0.42.1"
@@ -102,14 +102,14 @@ ZARF_OS=$(echo $OS | sed 's/linux/Linux/;s/darwin/Darwin/')
 ZARF_ARCH=$(echo $ARCH | sed 's/amd64/amd64/;s/arm64/arm64/')
 curl -sL "https://github.com/zarf-dev/zarf/releases/download/${ZARF_VERSION}/zarf_${ZARF_VERSION#v}_${ZARF_OS}_${ZARF_ARCH}" -o zarf
 chmod +x zarf
-echo "✓ Zarf downloaded"
+echo "OK Zarf downloaded"
 
 echo ""
 
 # Step 5: Download Zarf init package
 echo "[5/5] Downloading Zarf init package..."
 ./zarf tools download-init
-echo "✓ Zarf init package downloaded"
+echo "OK Zarf init package downloaded"
 echo ""
 
 # Create verification manifest
@@ -140,7 +140,7 @@ Deployment:
 EOF
 
 echo "==================================="
-echo "✅ Offline Bundle Complete"
+echo "OK Offline Bundle Complete"
 echo "==================================="
 echo ""
 echo "Bundle location: $OUTPUT_DIR"

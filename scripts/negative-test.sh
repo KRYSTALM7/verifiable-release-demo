@@ -35,13 +35,13 @@ if cosign verify \
   --certificate-identity-regexp "$IDENTITY_REGEX" \
   --certificate-oidc-issuer "$ISSUER" \
   "$UNSIGNED_IMAGE" 2>&1 | tee /tmp/test1.log; then
-  echo "❌ UNEXPECTED: Verification passed for unsigned image!"
+  echo "FAIL UNEXPECTED: Verification passed for unsigned image!"
   exit 1
 else
   if grep -q "no matching signatures" /tmp/test1.log || grep -q "no signatures found" /tmp/test1.log; then
-    echo "✅ EXPECTED: Verification correctly FAILED - no signatures found"
+    echo "OK EXPECTED: Verification correctly FAILED - no signatures found"
   else
-    echo "⚠️  Verification failed but with unexpected error (see above)"
+    echo "  Verification failed but with unexpected error (see above)"
   fi
 fi
 echo ""
@@ -64,21 +64,21 @@ if [ -f "checksums.txt" ] && [ -f "checksums.txt.bundle" ]; then
     --certificate-identity-regexp "$IDENTITY_REGEX" \
     --certificate-oidc-issuer "$ISSUER" \
     checksums.txt 2>&1 | tee /tmp/test2.log; then
-    echo "❌ UNEXPECTED: Verification passed for tampered checksums!"
+    echo "FAIL UNEXPECTED: Verification passed for tampered checksums!"
     mv checksums.txt.bak checksums.txt
     exit 1
   else
     if grep -q "invalid" /tmp/test2.log || grep -q "failed" /tmp/test2.log || grep -q "mismatch" /tmp/test2.log; then
-      echo "✅ EXPECTED: Verification correctly FAILED - checksum file was tampered"
+      echo "OK EXPECTED: Verification correctly FAILED - checksum file was tampered"
     else
-      echo "⚠️  Verification failed but with unexpected error (see above)"
+      echo "  Verification failed but with unexpected error (see above)"
     fi
   fi
   
   # Restore original
   mv checksums.txt.bak checksums.txt
 else
-  echo "⊘ Skipping - checksums.txt not found locally"
+  echo " Skipping - checksums.txt not found locally"
 fi
 echo ""
 
@@ -113,32 +113,32 @@ if [ -n "$VERSION" ]; then
       --certificate-identity-regexp "$WRONG_IDENTITY" \
       --certificate-oidc-issuer "$ISSUER" \
       "$IMAGE_REF" 2>&1 | tee /tmp/test3.log; then
-      echo "❌ UNEXPECTED: Verification passed with wrong identity!"
+      echo "FAIL UNEXPECTED: Verification passed with wrong identity!"
       exit 1
     else
       if grep -q "none of the expected identities matched" /tmp/test3.log || grep -q "no matching signatures" /tmp/test3.log; then
-        echo "✅ EXPECTED: Verification correctly FAILED - identity mismatch"
+        echo "OK EXPECTED: Verification correctly FAILED - identity mismatch"
       else
-        echo "⚠️  Verification failed but with unexpected error (see above)"
+        echo "  Verification failed but with unexpected error (see above)"
       fi
     fi
   else
-    echo "⊘ Skipping - could not resolve image (not released yet?)"
+    echo " Skipping - could not resolve image (not released yet?)"
   fi
 else
-  echo "⊘ Skipping - no version provided"
+  echo " Skipping - no version provided"
   echo "Usage: $0 <version-tag>"
 fi
 echo ""
 
 echo "==================================="
-echo "✅ Negative Tests Complete"
+echo "OK Negative Tests Complete"
 echo "==================================="
 echo ""
 echo "Summary:"
-echo "  - Unsigned images cannot be verified ✓"
-echo "  - Tampered artifacts are detected ✓"
-echo "  - Wrong identities are rejected ✓"
+echo "  - Unsigned images cannot be verified OK"
+echo "  - Tampered artifacts are detected OK"
+echo "  - Wrong identities are rejected OK"
 echo ""
 echo "This demonstrates that the verification process"
 echo "correctly rejects invalid or malicious artifacts."
