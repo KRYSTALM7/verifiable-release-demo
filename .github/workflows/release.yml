@@ -39,7 +39,7 @@ jobs:
       # Pinned to v5.6.0
       - name: Extract metadata (tags, labels)
         id: meta
-        uses: docker/metadata-action@369eb591f429131d6889c46b94e711f089e6ca96
+        uses: docker/metadata-action@359e915ab3220d88514ed693793a5cc795192aa6
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
           tags: |
@@ -51,7 +51,7 @@ jobs:
       # Pinned to v6.10.0
       - name: Build and push Docker image
         id: push
-        uses: docker/build-push-action@4f58ea79222b3b9dc2c8bbdd6debcef730109a75
+        uses: docker/build-push-action@48aba3b46d1b1fec4febb7c5d0c644b249a11355
         with:
           context: .
           push: true
@@ -68,7 +68,7 @@ jobs:
           
       # Install Syft - pinned version v1.17.0
       - name: Install Syft
-        uses: anchore/sbom-action/download-syft@fc46697990ec7a9b7cf4f492104d4c0a558d5a86
+        uses: anchore/sbom-action/download-syft@fc46e51fd3cb168ffb36c6d1915723c47db58abb
         with:
           syft-version: 'v1.17.0'
           
@@ -92,12 +92,12 @@ jobs:
         run: |
           cosign attest --yes \
             --predicate sbom-spdx.json \
-            --type spdx \
+            --type spdxjson \
             ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}@${DIGEST}
             
       # Pinned to v3.2.0 - GitHub native SLSA provenance
       - name: Generate SLSA provenance attestation
-        uses: actions/attest-build-provenance@ef244123eb79f2f7a7e75d99086184180e6d0018
+        uses: actions/attest-build-provenance@96278af6caaf10aea03fd8d33a09a777ca52d62f
         with:
           subject-name: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
           subject-digest: ${{ steps.push.outputs.digest }}
@@ -107,7 +107,7 @@ jobs:
       - name: Install Zarf
         run: |
           curl -sL https://github.com/zarf-dev/zarf/releases/download/v0.42.1/zarf_v0.42.1_Linux_amd64 -o zarf
-          echo "15fae21e45def5a09a30d53ba1a3c73a53c0bc20e8bab96b39c1e63d35b1d14f  zarf" | sha256sum -c
+          echo "49f705d335939cd8b1537260806e9defd90ba27e7f048ffd2aae53f32d7be00b  zarf" | sha256sum -c
           chmod +x zarf
           sudo mv zarf /usr/local/bin/
           
@@ -128,9 +128,9 @@ jobs:
           cosign sign-blob --yes --bundle checksums.txt.bundle checksums.txt
           
       # Create GitHub Release
-      # Pinned to v1.16.2
+      # Pinned to v2.6.2
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@e7a8f85e1c67a31e6ed99a94b41bd0b71bbee6b8
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65
         with:
           files: |
             zarf-package-*.tar.zst

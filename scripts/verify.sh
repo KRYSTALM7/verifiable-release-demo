@@ -22,7 +22,7 @@ IMAGE="${REGISTRY}/${REPO}"
 
 # GitHub Actions OIDC identity to verify against
 # This restricts verification to images built by THIS repository's workflow
-IDENTITY_REGEX="^https://github.com/${REPO}/\\.github/workflows/release\\.yml@refs/tags/v.*"
+IDENTITY="https://github.com/${REPO}/.github/workflows/release.yml@refs/tags/${VERSION}"
 ISSUER="https://token.actions.githubusercontent.com"
 
 echo "==================================="
@@ -31,6 +31,7 @@ echo "==================================="
 echo "Version: $VERSION"
 echo "Image: $IMAGE"
 echo "Repository: $REPO"
+echo "Expected identity: $IDENTITY"
 echo ""
 
 # Step 1: Check required tools
@@ -48,11 +49,8 @@ if command -v crane >/dev/null 2>&1; then
 else
   # Fallback: use docker or podman
   if command -v docker >/dev/null 2>&1; then
-    DIGEST=$(docker inspect --format='{{.RepoDigests}}' "${IMAGE}:${VERSION}" 2>/dev/null | grep -oP 'sha256:[a-f0-9]{64}' | head -1 || echo "")
-    if [ -z "$DIGEST" ]; then
-      docker pull "${IMAGE}:${VERSION}" >/dev/null 2>&1 || true
-      DIGEST=$(docker inspect --format='{{index .RepoDigests 0}}' "${IMAGE}:${VERSION}" | cut -d'@' -f2)
-    fi
+    docker pull "${IMAGE}:${VERSION}" >/dev/null 2>&1 || { echo "ERROR: Failed to pull image"; exit 1; }
+    DIGEST=$(docker inspect --format='{{index .RepoDigests 0}}' "${IMAGE}:${VERSION}" | cut -d'@' -f2)
   else
     echo "ERROR: Neither crane nor docker found. Install one to resolve image digest."
     exit 1
@@ -71,47 +69,63 @@ echo ""
 
 # Step 3: Verify image signature with Cosign (keyless)
 echo "[3/6] Verifying image signature (keyless with OIDC)..."
-echo "  Expected identity: $IDENTITY_REGEX"
+echo "  Expected identity: $IDENTITY"
 echo "  Expected issuer: $ISSUER"
 
-cosign verify \
-  --certificate-identity-regexp "$IDENTITY_REGEX" \
+if ! cosign verify \
+  --certificate-identity "$IDENTITY" \
   --certificate-oidc-issuer "$ISSUER" \
-  "$IMAGE_REF" | jq -r '.[0] | "✓ Signature valid\n  Signed by: " + .optional.Subject + "\n  Certificate: " + (.optional.Issuer // "N/A")'
+  "$IMAGE_REF" >/dev/null 2>&1; then
+  echo "ERROR: Image signature verification failed"
+  exit 1
+fi
+
+cosign verify \
+  --certificate-identity "$IDENTITY" \
+  --certificate-oidc-issuer "$ISSUER" \
+  "$IMAGE_REF" | jq -r '.[0] | "✓ Signature valid\n  Signed by: " + .optional.Subject'
 
 echo ""
 
 # Step 4: Verify SLSA provenance attestation
 echo "[4/6] Verifying SLSA provenance attestation..."
-cosign verify-attestation \
-  --type slsaprovenance \
-  --certificate-identity-regexp "$IDENTITY_REGEX" \
+if ! cosign verify-attestation \
+  --type slsaprovenance1 \
+  --certificate-identity "$IDENTITY" \
   --certificate-oidc-issuer "$ISSUER" \
-  "$IMAGE_REF" > /dev/null 2>&1 && echo "✓ SLSA provenance verified" || { echo "ERROR: SLSA provenance verification failed"; exit 1; }
+  "$IMAGE_REF" >/dev/null 2>&1; then
+  echo "ERROR: SLSA provenance verification failed"
+  exit 1
+fi
+echo "✓ SLSA provenance verified"
 
 # Extract and display provenance details
 PROVENANCE=$(cosign verify-attestation \
-  --type slsaprovenance \
-  --certificate-identity-regexp "$IDENTITY_REGEX" \
+  --type slsaprovenance1 \
+  --certificate-identity "$IDENTITY" \
   --certificate-oidc-issuer "$ISSUER" \
   "$IMAGE_REF" 2>/dev/null | jq -r '.[0].payload' | base64 -d | jq -r '.predicate')
 
-echo "  Build type: $(echo "$PROVENANCE" | jq -r '.buildType // "unknown"')"
-echo "  Builder: $(echo "$PROVENANCE" | jq -r '.builder.id // "unknown"')"
+echo "  Build type: $(echo "$PROVENANCE" | jq -r '.buildDefinition.buildType // "unknown"')"
+echo "  Builder: $(echo "$PROVENANCE" | jq -r '.runDetails.builder.id // "unknown"')"
 echo ""
 
-# Step 5: Verify SBOM attestation (SPDX)
+# Step 5: Verify SBOM attestation (SPDX JSON)
 echo "[5/6] Verifying SBOM attestation..."
-cosign verify-attestation \
-  --type spdx \
-  --certificate-identity-regexp "$IDENTITY_REGEX" \
+if ! cosign verify-attestation \
+  --type spdxjson \
+  --certificate-identity "$IDENTITY" \
   --certificate-oidc-issuer "$ISSUER" \
-  "$IMAGE_REF" > /dev/null 2>&1 && echo "✓ SBOM (SPDX) attestation verified" || { echo "ERROR: SBOM verification failed"; exit 1; }
+  "$IMAGE_REF" >/dev/null 2>&1; then
+  echo "ERROR: SBOM verification failed"
+  exit 1
+fi
+echo "✓ SBOM (SPDX JSON) attestation verified"
 
 # Display SBOM summary
 SBOM=$(cosign verify-attestation \
-  --type spdx \
-  --certificate-identity-regexp "$IDENTITY_REGEX" \
+  --type spdxjson \
+  --certificate-identity "$IDENTITY" \
   --certificate-oidc-issuer "$ISSUER" \
   "$IMAGE_REF" 2>/dev/null | jq -r '.[0].payload' | base64 -d | jq -r '.predicate')
 
@@ -128,16 +142,24 @@ if [ -f "$ZARF_PKG" ] && [ -f "checksums.txt" ]; then
   # Verify checksum file signature
   if [ -f "checksums.txt.bundle" ]; then
     echo "  Verifying checksums signature..."
-    cosign verify-blob \
+    if ! cosign verify-blob \
       --bundle checksums.txt.bundle \
-      --certificate-identity-regexp "$IDENTITY_REGEX" \
+      --certificate-identity "$IDENTITY" \
       --certificate-oidc-issuer "$ISSUER" \
-      checksums.txt > /dev/null 2>&1 && echo "  ✓ Checksums signature verified" || { echo "  ERROR: Checksums signature verification failed"; exit 1; }
+      checksums.txt >/dev/null 2>&1; then
+      echo "  ERROR: Checksums signature verification failed"
+      exit 1
+    fi
+    echo "  ✓ Checksums signature verified"
   fi
   
   # Verify file checksum
   echo "  Verifying package checksum..."
-  grep "$ZARF_PKG" checksums.txt | sha256sum -c - && echo "  ✓ Package checksum valid" || { echo "  ERROR: Package checksum mismatch"; exit 1; }
+  if ! grep "$ZARF_PKG" checksums.txt | sha256sum -c - >/dev/null 2>&1; then
+    echo "  ERROR: Package checksum mismatch"
+    exit 1
+  fi
+  echo "  ✓ Package checksum valid"
 else
   echo "  ⊘ Zarf package not found locally (skipping)"
   echo "  Download from: https://github.com/${REPO}/releases/tag/${VERSION}"
