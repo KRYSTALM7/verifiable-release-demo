@@ -1,0 +1,33 @@
+kind: ZarfPackageConfig
+metadata:
+  name: verifiable-release-demo
+  description: "Verifiable release demo with signed container image"
+  version: "###ZARF_PKG_TMPL_APP_VERSION###"
+  url: "https://github.com/example/verifiable-release-demo"
+  architecture: amd64
+
+components:
+  - name: verifiable-demo-app
+    required: true
+    description: "Deploys the verifiable demo application"
+    
+    # Images to include in the package - will be populated by the registry
+    # The image reference will use digest, not tag
+    images:
+      - "ghcr.io/###ZARF_PKG_TMPL_REPO###:###ZARF_PKG_TMPL_VERSION###"
+    
+    # Kubernetes manifests
+    manifests:
+      - name: verifiable-demo
+        namespace: verifiable-demo
+        files:
+          - k8s/deployment.yaml
+
+variables:
+  - name: APP_VERSION
+    description: "Application version"
+    default: "latest"
+    
+  - name: REPO
+    description: "Repository path for the image"
+    default: "example/verifiable-release-demo"

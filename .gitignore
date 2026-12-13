@@ -1,0 +1,61 @@
+# Binaries
+app
+*.exe
+*.dll
+*.so
+*.dylib
+actionlint
+actionlint.exe
+cosign
+syft
+zarf
+crane
+
+# Test coverage
+*.out
+
+# Zarf packages and archives
+*.tar
+*.tar.zst
+*.tar.gz
+zarf-package-*
+zarf-sbom/
+zarf-init-*
+
+# Verification artifacts
+*.bundle
+*.att
+*.sig
+trusted_root.json
+sbom-*.json
+
+# Downloaded tools and bundles
+offline-bundle/
+bundle/
+
+# Secrets and credentials
+*.key
+*.pem
+*.p12
+*.pfx
+.env
+.env.*
+kubeconfig
+kubeconfig.*
+
+# Build output
+checksums.txt
+
+# IDE and editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Kiro
+.kiro/
