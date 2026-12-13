@@ -18,7 +18,7 @@ fi
 # Configuration
 REGISTRY="ghcr.io"
 REPO="${GITHUB_REPOSITORY:-example/verifiable-release-demo}"
-IMAGE="${REGISTRY}/${REPO}"
+IMAGE="${REGISTRY}/${REPO,,}"
 
 # GitHub Actions OIDC identity to verify against
 # This restricts verification to images built by THIS repository's workflow
@@ -45,12 +45,12 @@ echo ""
 # Step 2: Get image digest from tag
 echo "[2/6] Resolving image digest for tag $VERSION..."
 if command -v crane >/dev/null 2>&1; then
-  DIGEST=$(crane digest "${IMAGE}:${VERSION}")
+  DIGEST=$(crane digest "${IMAGE}:${VERSION#v}")
 else
   # Fallback: use docker or podman
   if command -v docker >/dev/null 2>&1; then
-    docker pull "${IMAGE}:${VERSION}" >/dev/null 2>&1 || { echo "ERROR: Failed to pull image"; exit 1; }
-    DIGEST=$(docker inspect --format='{{index .RepoDigests 0}}' "${IMAGE}:${VERSION}" | cut -d'@' -f2)
+    docker pull "${IMAGE}:${VERSION#v}" >/dev/null 2>&1 || { echo "ERROR: Failed to pull image"; exit 1; }
+    DIGEST=$(docker inspect --format='{{index .RepoDigests 0}}' "${IMAGE}:${VERSION#v}" | cut -d'@' -f2)
   else
     echo "ERROR: Neither crane nor docker found. Install one to resolve image digest."
     exit 1
@@ -58,7 +58,7 @@ else
 fi
 
 if [ -z "$DIGEST" ]; then
-  echo "ERROR: Could not resolve digest for ${IMAGE}:${VERSION}"
+  echo "ERROR: Could not resolve digest for ${IMAGE}:${VERSION#v}"
   exit 1
 fi
 
